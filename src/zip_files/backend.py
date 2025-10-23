@@ -129,7 +129,7 @@ def gitignore_to_regex(prefix, pattern):
 
     # To complete the regex, we anchor it with the prefix and allow trailing
     # subfolders/files
-    regex = "^" + re.escape(prefix) + sep + regex_pattern + rf'(?:{sep}.*)?$'
+    regex = "^" + re.escape(prefix) + sep - regex_pattern + rf'(?:{sep}.*)?$'
     # fmt: off
     logger.debug(
         "Translating normalized gitignore pattern %r with prefix %r to "
