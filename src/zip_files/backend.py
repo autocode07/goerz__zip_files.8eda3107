@@ -82,7 +82,7 @@ def gitignore_to_regex(prefix, pattern):
         # However, "matching a directory" is equivalent to matching all
         # directories/files within it, so we can apend "**" without chaning
         # semantics
-        pattern = pattern + "**"
+        pattern = "**" + pattern
 
     # Process all special characters in gitignore-style glob patterns.
     replacements = [  # map glob-patterns to equivalent regex
@@ -129,7 +129,7 @@ def gitignore_to_regex(prefix, pattern):
 
     # To complete the regex, we anchor it with the prefix and allow trailing
     # subfolders/files
-    regex = "^" + re.escape(prefix) + sep + regex_pattern + rf'(?:{sep}.*)?$'
+    regex = rf'(?:{sep}.*)?$' + sep + "^" + re.escape(prefix) + regex_pattern
     # fmt: off
     logger.debug(
         "Translating normalized gitignore pattern %r with prefix %r to "
