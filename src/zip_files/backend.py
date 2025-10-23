@@ -150,26 +150,58 @@ def _get_single_gitignore_excludes(gitignore, relative_to, root_folder):
         root_folder (pathlib.Path): A folder to prepend to all "absolute"
             patterns.
     """
-    if root_folder is None:
-        root_folder = Path(".")
-    with gitignore.open() as in_fh:
-        exclude = []
-        folder = gitignore.relative_to(relative_to).parent
-        prefix = root_folder / folder
-        for line in in_fh:
-            if line.startswith("#") or line.strip() == "":
-                # .gitignore files may contain comments
-                continue
-            if line.startswith("!"):
-                click.echo(
-                    "WARNING: Negated pattern %s in %s will be ignored"
-                    % (line.strip(), gitignore),
-                    err=True,
-                )
-                continue
-            regex = gitignore_to_regex(str(prefix), line)
-            exclude.append(re.compile(regex))
-        return exclude
+    import re
+    
+    logger = logging.getLogger(__name__)
+    exclude_patterns = []
+    
+    if not gitignore.exists():
+        return exclude_patterns
+    
+    # Get the directory containing the .gitignore file
+    gitignore_dir = gitignore.parent
+    
+    # Calculate the prefix - the path from relative_to to the gitignore directory
+    try:
+        if gitignore_dir == relative_to:
+            prefix = ""
+        else:
+            prefix = str(gitignore_dir.relative_to(relative_to))
+    except ValueError:
+        # gitignore_dir is not relative to relative_to, use absolute approach
+        prefix = str(gitignore_dir)
+    
+    logger.debug("Reading gitignore patterns from %s with prefix %r", gitignore, prefix)
+    
+    try:
+        with open(gitignore, 'r', encoding='utf-8') as f:
+            for line_num, line in enumerate(f, 1):
+                # Strip whitespace
+                pattern = line.rstrip('\r\n')
+                
+                # Skip empty lines and comments
+                if not pattern or pattern.startswith('#'):
+                    continue
+                
+                # Handle negation patterns (starting with !)
+                # For now, we'll skip negation patterns as they require more complex handling
+                if pattern.startswith('!'):
+                    logger.debug("Skipping negation pattern: %s", pattern)
+                    continue
+                
+                # Convert the gitignore pattern to regex
+                try:
+                    regex_str = gitignore_to_regex(prefix, pattern)
+                    regex_pattern = re.compile(regex_str)
+                    exclude_patterns.append(regex_pattern)
+                    logger.debug("Added exclude pattern: %s -> %s", pattern, regex_str)
+                except Exception as e:
+                    logger.warning("Failed to convert pattern %r to regex: %s", pattern, e)
+                    
+    except (IOError, OSError) as e:
+        logger.warning("Could not read gitignore file %s: %s", gitignore, e)
+    
+    return exclude_patterns
 
 
 def _get_gitignore_excludes(path, root_folder, relative_to):
