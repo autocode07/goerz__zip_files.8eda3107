@@ -237,8 +237,6 @@ def zip_files(
     exclude = list(exclude)  # make a copy
     for file in exclude_from:
         logger.debug("Reading exclude patterns from: %s", file)
-        with open(file) as in_fh:
-            exclude += in_fh.read().splitlines()
     if exclude_vcs:
         exclude += _VCS_EXCLUDES
     if exclude_git_ignores:
